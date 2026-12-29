@@ -357,7 +357,7 @@ export default function App() {
           )}
 
           {view === 'app-security' && (
-            <SecurityView me={me} app={appLabel} />
+            <SecurityView me={me} app={appLabel} components={appComponentNames} />
           )}
 
           {view === 'app-releases' && (
