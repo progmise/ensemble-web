@@ -33,7 +33,7 @@ src/
                              /api/platform/keys, /api/deployments,
                              /api/releases* (RLSE list/create/detail/
                              publish/deploy — server-side GitHub actions),
-                             /api/secrets (list names + write-only upsert)
+                             /api/secrets (list names + read/write, role-gated)
   ui/
     components/              shared presentational (Feedback, Icons,
                              Select/DateField/TimeField combos — popovers

@@ -104,11 +104,17 @@ export function getDeployments() {
   return apiGet('/api/deployments');
 }
 
-// Application secrets registry (Seguridad view) — applicativo names + entry
-// keys only; values are write-only via POST ({name, environment, entries}).
-// Environment access is role-gated server-side.
+// Application secrets registry (Seguridad view) — GET lists applicativo
+// names + entry keys, GET /:name/:env reads the values back, POST writes
+// ({name, environment, entries}). Environment access is role-gated
+// server-side.
 export function getSecrets(environment) {
   return apiGet(`/api/secrets?environment=${encodeURIComponent(environment)}`);
+}
+
+export function getSecretValue(name, environment) {
+  return apiGet(`/api/secrets/${encodeURIComponent(name)}` +
+    `/${encodeURIComponent(environment)}`);
 }
 
 export function putSecret(body) {
