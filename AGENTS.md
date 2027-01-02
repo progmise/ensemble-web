@@ -13,9 +13,11 @@ Components never call `fetch` directly.
 
 ```
 src/
-  main.jsx                   entry, renders app/App
-  app/App.jsx                shell — topbar, ☰ menu, app-scoped sidebar, view
-                             switch (landing = full-width home + app tiles)
+  main.jsx                   entry — BrowserRouter basename /ensemble + App
+  app/App.jsx                shell — topbar, ☰ menu, app-scoped sidebar;
+                             react-router Routes (the ROUTES table maps
+                             path → view id; view + params come from
+                             matchRoutes; navigate via pathFor + `go`)
   domain/component.js        pure rules: NAME_RE/REPO_RE, STATUS_LABEL,
                              mergeCatalog (manifest ⨝ catalog), filter
   application/               use cases as hooks:

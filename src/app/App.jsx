@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { matchRoutes, Navigate, Route, Routes, useLocation, useNavigate }
+  from 'react-router-dom';
 import { useSession } from '../application/useSession.js';
 import { useDashboardData } from '../application/useDashboardData.js';
 import { filter } from '../domain/component.js';
@@ -59,7 +61,36 @@ const TEAM_NAV = [
 ];
 const TEAM_VIEWS = ['team-detail', 'team-members'];
 
-// URL routing — /ensemble/<slug>[/<app>/components[/<id|new>]].
+// Route table — URL → view id. The shell derives the active view + params
+// through react-router's matcher: the URL is the single source of truth.
+const ROUTES = [
+  { path: '/applications/:appRef/components/new', view: 'nuevo-componente' },
+  { path: '/applications/:appRef/components/:componentName', view: 'component-detail' },
+  { path: '/applications/:appRef/components', view: 'app-components' },
+  { path: '/applications/:appRef/team/members', view: 'app-members' },
+  { path: '/applications/:appRef/members', view: 'app-members' },
+  { path: '/applications/:appRef/security', view: 'app-security' },
+  { path: '/applications/:appRef/releases', view: 'app-releases' },
+  { path: '/applications/:appRef/detail/info', view: 'app-detail' },
+  { path: '/applications/:appRef', view: 'app-detail' },
+  { path: '/applications', view: 'aplicaciones' },
+  { path: '/personal', view: 'aplicacion' },
+  { path: '/components/new', view: 'nuevo-componente' },
+  { path: '/components/:componentName', view: 'component-detail' },
+  { path: '/components', view: 'componentes' },
+  { path: '/teams/:teamId/members', view: 'team-members' },
+  { path: '/teams/:teamId/detail', view: 'team-detail' },
+  { path: '/teams/:teamId', view: 'team-detail' },
+  { path: '/teams', view: 'equipo' },
+  { path: '/members', view: 'miembros' },
+  { path: '/security', view: 'seguridad' },
+  { path: '/deployments', view: 'despliegues' },
+  { path: '/releases/:releaseNo', view: 'release-detail' },
+  { path: '/releases', view: 'releases' },
+];
+
+// Top-level view → URL segment (paths under /ensemble, handled by the
+// router's basename).
 const SLUG_TOP = {
   home: '', aplicaciones: 'applications', aplicacion: 'personal',
   componentes: 'components', equipo: 'teams', miembros: 'members',
@@ -69,56 +100,27 @@ const enc = encodeURIComponent;
 
 const pathFor = ({ view, appRef, componentName, teamId, releaseNo }) => {
   if (view === 'app-detail')
-    return `/ensemble/applications/${enc(appRef)}/detail/info`;
+    return `/applications/${enc(appRef)}/detail/info`;
   if (view === 'app-components')
-    return `/ensemble/applications/${enc(appRef)}/components`;
+    return `/applications/${enc(appRef)}/components`;
   if (view === 'app-members')
-    return `/ensemble/applications/${enc(appRef)}/team/members`;
+    return `/applications/${enc(appRef)}/team/members`;
   if (view === 'app-security')
-    return `/ensemble/applications/${enc(appRef)}/security`;
+    return `/applications/${enc(appRef)}/security`;
   if (view === 'app-releases')
-    return `/ensemble/applications/${enc(appRef)}/releases`;
+    return `/applications/${enc(appRef)}/releases`;
   if (view === 'component-detail')
     return appRef
-      ? `/ensemble/applications/${enc(appRef)}/components/${enc(componentName)}`
-      : `/ensemble/components/${enc(componentName)}`;
+      ? `/applications/${enc(appRef)}/components/${enc(componentName)}`
+      : `/components/${enc(componentName)}`;
   if (view === 'nuevo-componente')
     return appRef
-      ? `/ensemble/applications/${enc(appRef)}/components/new`
-      : '/ensemble/components/new';
-  if (view === 'team-detail') return `/ensemble/teams/${enc(teamId)}/detail`;
-  if (view === 'team-members') return `/ensemble/teams/${enc(teamId)}/members`;
-  if (view === 'release-detail') return `/ensemble/releases/${releaseNo}`;
-  return `/ensemble/${SLUG_TOP[view] || ''}`;
-};
-
-const parsePath = () => {
-  const seg = window.location.pathname.replace(/^\/ensemble\/?/, '')
-    .split('/').filter(Boolean).map(decodeURIComponent);
-  if (seg[0] === 'applications' && seg[1]) {
-    if (seg[2] === 'components' && seg[3] === 'new')
-      return { view: 'nuevo-componente', appRef: seg[1] };
-    if (seg[2] === 'components' && seg[3])
-      return { view: 'component-detail', appRef: seg[1], componentName: seg[3] };
-    if (seg[2] === 'components')
-      return { view: 'app-components', appRef: seg[1] };
-    if (seg[2] === 'members' || (seg[2] === 'team' && seg[3] === 'members'))
-      return { view: 'app-members', appRef: seg[1] };
-    if (seg[2] === 'security') return { view: 'app-security', appRef: seg[1] };
-    if (seg[2] === 'releases') return { view: 'app-releases', appRef: seg[1] };
-    return { view: 'app-detail', appRef: seg[1] };
-  }
-  if (seg[0] === 'components') {
-    if (seg[1] === 'new') return { view: 'nuevo-componente' };
-    if (seg[1]) return { view: 'component-detail', componentName: seg[1] };
-    return { view: 'componentes' };
-  }
-  if (seg[0] === 'teams' && seg[2] === 'members')
-    return { view: 'team-members', teamId: seg[1] };
-  if (seg[0] === 'teams' && seg[1]) return { view: 'team-detail', teamId: seg[1] };
-  if (seg[0] === 'releases' && seg[1]) return { view: 'release-detail', releaseNo: seg[1] };
-  const view = Object.keys(SLUG_TOP).find((v) => SLUG_TOP[v] === seg[0]) || 'home';
-  return { view };
+      ? `/applications/${enc(appRef)}/components/new`
+      : '/components/new';
+  if (view === 'team-detail') return `/teams/${enc(teamId)}/detail`;
+  if (view === 'team-members') return `/teams/${enc(teamId)}/members`;
+  if (view === 'release-detail') return `/releases/${releaseNo}`;
+  return `/${SLUG_TOP[view] || ''}`;
 };
 
 // ☰ menu groups — global nav, available from every view
@@ -131,12 +133,14 @@ export default function App() {
   const me = useSession();
   const { manifest, runs, deployments, catalog, templates, applications, error,
     reloadCatalog, reloadTemplates, reloadApplications } = useDashboardData(me);
+  const navigate = useNavigate();
+  // useLocation's pathname keeps the router basename — strip it for the
+  // view/params lookup (Route matching strips it internally already).
+  const path = useLocation().pathname.replace(/^\/ensemble/, '') || '/';
+  const matched = matchRoutes(ROUTES, path)?.at(-1);
+  const view = matched?.route.view || 'home';
+  const { appRef, componentName, teamId, releaseNo } = matched?.params || {};
   const [wizardTemplate, setWizardTemplate] = useState(null);
-  const [view, setView] = useState('home');
-  const [releaseNo, setReleaseNo] = useState(null);
-  const [componentName, setComponentName] = useState(null);
-  const [appRef, setAppRef] = useState(null);   // id or name — URL slug
-  const [teamId, setTeamId] = useState(null);
   const [q, setQ] = useState('');
   const [filters, setFilters] = useState({ plantilla: '', estado: '' });
   const [collapsed, setCollapsed] = useState(false);
@@ -145,28 +149,6 @@ export default function App() {
   const { members, reload: reloadMembers } = useMembers(
     ['equipo', 'miembros', 'app-members'].includes(view) || teamCtx);
   const { teams, reload: reloadTeams } = useTeams(view === 'equipo' || teamCtx);
-
-  // URL → state: initial load + back/forward.
-  useEffect(() => {
-    const apply = () => {
-      const s = parsePath();
-      setView(s.view || 'home');
-      setAppRef(s.appRef || null);
-      setComponentName(s.componentName || null);
-      setTeamId(s.teamId || null);
-      setReleaseNo(s.releaseNo || null);
-    };
-    apply();
-    window.addEventListener('popstate', apply);
-    return () => window.removeEventListener('popstate', apply);
-  }, []);
-
-  // state → URL.
-  useEffect(() => {
-    const path = pathFor({ view, appRef, componentName, teamId, releaseNo });
-    if (window.location.pathname !== path)
-      window.history.pushState(null, '', path);
-  }, [view, appRef, componentName, teamId, releaseNo]);
 
   const appCtx = appRef && APP_VIEWS.includes(view);
   const app = (applications || []).find(
@@ -188,6 +170,12 @@ export default function App() {
       .catch(() => { if (!dead) setAppManifestData(null); });
     return () => { dead = true; };
   }, [appCtx, appLabel]);
+
+  // Navigation = URL change; the search box clears like the old setView did.
+  const go = (v, params = {}) => {
+    setQ('');
+    navigate(pathFor({ view: v, appRef, componentName, teamId, releaseNo, ...params }));
+  };
 
   if (me === undefined) return <CenterCard title="Ensemble" sub="Cargando…" />;
   if (me?.forbidden) return <Unauthorized />;
@@ -223,6 +211,32 @@ export default function App() {
       .filter((c) => appComponentNames.includes(c.name)),
   } : manifest;
 
+  const componentsCard = (manifestSrc, catalogSrc) => (
+    <>
+      <div className="card">
+        <p className="card-label">Buscar componente</p>
+        <SearchRow q={q} setQ={setQ} placeholder="Mi componente favorito"
+          action={
+            <>
+              <FiltersMenu templates={templates} filters={filters} setFilters={setFilters} />
+              <button className="btn btn-primary" style={{ marginLeft: 'auto' }}
+                onClick={() => go('nuevo-componente')}>Nuevo componente +</button>
+            </>
+          } />
+        <p className="muted" style={{ fontSize: 12, margin: '-8px 0 14px' }}>
+          Buscar por nombre, nombre corto o plantilla</p>
+        <ComponentsTable manifest={manifestSrc}
+          catalog={catalogSrc}
+          templates={templates} q={lower} filters={filters} onChanged={reloadCatalog}
+          onOpen={(n) => go('component-detail', { componentName: n })} />
+      </div>
+      <div className="card">
+        <h2>Grafo de dependencias</h2>
+        <DependencyGraph components={manifestSrc.components} />
+      </div>
+    </>
+  );
+
   return (
     <>
       <div className="topbar">
@@ -237,14 +251,14 @@ export default function App() {
       {view !== 'home' && (
         <div className="crumbs">
           <a href="/ensemble">⌂</a><span className="sep">/</span>
-          <a onClick={() => setView('home')}>Compañías</a><span className="sep">/</span>
-          <a onClick={() => setView('aplicaciones')}>Personal</a>
+          <a onClick={() => go('home')}>Compañías</a><span className="sep">/</span>
+          <a onClick={() => go('aplicaciones')}>Personal</a>
           <span className="sep">/</span>
           {appCtx ? (
             <>
-              <a onClick={() => setView('aplicaciones')}>Aplicaciones</a>
+              <a onClick={() => go('aplicaciones')}>Aplicaciones</a>
               <span className="sep">/</span>
-              <a onClick={() => setView('app-detail')}>{appLabel}</a>
+              <a onClick={() => go('app-detail')}>{appLabel}</a>
               {view === 'app-members' && (
                 <><span className="sep">/</span><span>Equipo</span></>
               )}
@@ -257,7 +271,7 @@ export default function App() {
               {['app-components', 'component-detail', 'nuevo-componente'].includes(view) && (
                 <>
                   <span className="sep">/</span>
-                  <a onClick={() => setView('app-components')}>Componentes</a>
+                  <a onClick={() => go('app-components')}>Componentes</a>
                   {view === 'component-detail' && (
                     <><span className="sep">/</span><span>{componentName}</span></>
                   )}
@@ -269,21 +283,21 @@ export default function App() {
             </>
           ) : view === 'release-detail' ? (
             <>
-              <a onClick={() => { setView('releases'); reloadReleases(); }}>Releases</a>
+              <a onClick={() => { go('releases'); reloadReleases(); }}>Releases</a>
               <span className="sep">/</span><span>Detalle</span>
             </>
           ) : teamCtx ? (
             <>
-              <a onClick={() => { setView('equipo'); setTeamId(null); }}>Equipos</a>
+              <a onClick={() => go('equipo')}>Equipos</a>
               <span className="sep">/</span>
-              <a onClick={() => setView('team-detail')}>{team?.name || teamId}</a>
+              <a onClick={() => go('team-detail')}>{team?.name || teamId}</a>
               {view === 'team-members' && (
                 <><span className="sep">/</span><span>Miembros del equipo</span></>
               )}
             </>
           ) : view === 'component-detail' ? (
             <>
-              <a onClick={() => { setView('componentes'); setQ(''); }}>Componentes</a>
+              <a onClick={() => go('componentes')}>Componentes</a>
               <span className="sep">/</span><span>{componentName}</span>
             </>
           ) : (
@@ -295,14 +309,12 @@ export default function App() {
         {view !== 'home' && (
           <nav className={`sidebar${collapsed ? ' collapsed' : ''}`}>
             {teamCtx && (
-              <a className="sidebar-back"
-                onClick={() => { setView('equipo'); setTeamId(null); }}>
+              <a className="sidebar-back" onClick={() => go('equipo')}>
                 ‹ {!collapsed && 'Volver'}
               </a>
             )}
             {appCtx && (
-              <a className="sidebar-back"
-                onClick={() => { setView('aplicaciones'); setAppRef(null); }}>
+              <a className="sidebar-back" onClick={() => go('aplicaciones')}>
                 ‹ {!collapsed && 'Volver'}
               </a>
             )}
@@ -316,7 +328,7 @@ export default function App() {
                      && ['component-detail', 'nuevo-componente'].includes(view))
                    ? 'active' : ''}
                  title={n.label}
-                 onClick={() => { setView(n.id); setQ(''); }}>
+                 onClick={() => go(n.id)}>
                 <Ico d={n.icon} />{!collapsed && n.label}
               </a>
             ))}
@@ -325,145 +337,77 @@ export default function App() {
           </nav>
         )}
         <div className="content">
-
-          {view === 'releases' && (
-            <ReleasesView releases={releases} me={me} onChanged={reloadReleases}
-              onOpen={(n) => { setReleaseNo(n); setView('release-detail'); }} />
-          )}
-
-          {view === 'release-detail' && (
-            <ReleaseDetail number={releaseNo} />
-          )}
-
-          {view === 'component-detail' && (
-            <ComponentDetail name={componentName} templates={templates}
-              manifest={manifest} onChanged={reloadCatalog} />
-          )}
-
-          {view === 'aplicaciones' && (
-            <ApplicationsView applications={applications} me={me}
-              onChanged={reloadApplications}
-              onOpen={(n) => { setAppRef(String(n)); setView('app-detail'); }} />
-          )}
-
-          {view === 'app-detail' && (
-            <ApplicationDetail name={appRef}
-              onGoMembers={() => setView('app-members')} />
-          )}
-
-          {view === 'app-members' && (
-            <ApplicationMembers name={appRef} members={members || []}
-              onGoMembers={() => { setAppRef(null); setView('miembros'); }} />
-          )}
-
-          {view === 'app-security' && (
-            <SecurityView me={me} app={appLabel} components={appComponentNames} />
-          )}
-
-          {view === 'app-releases' && (
-            <ReleasesView releases={appReleases} me={me} app={appLabel}
-              onChanged={reloadReleases}
-              onOpen={(n) => { setReleaseNo(n); setView('release-detail'); }} />
-          )}
-
-          {view === 'home' && (
-            <HomeView me={me} applications={applications}
-              onOpen={(n) => { setAppRef(String(n)); setView('app-detail'); }} />
-          )}
-
-          {/* Platform card kept but unlinked — reachable only by direct
-              /ensemble/personal while we decide whether to drop it. */}
-          {view === 'aplicacion' && (
-            <ApplicationView manifest={manifest} />
-          )}
-
-          {view === 'app-components' && (
-            <>
+          <Routes>
+            <Route path="/"
+              element={<HomeView me={me} applications={applications}
+                onOpen={(n) => go('app-detail', { appRef: String(n) })} />} />
+            <Route path="/personal" element={<ApplicationView manifest={manifest} />} />
+            <Route path="/applications"
+              element={<ApplicationsView applications={applications} me={me}
+                onChanged={reloadApplications}
+                onOpen={(n) => go('app-detail', { appRef: String(n) })} />} />
+            <Route path="/applications/:appRef"
+              element={<ApplicationDetail name={appRef}
+                onGoMembers={() => go('app-members')} />} />
+            <Route path="/applications/:appRef/detail/info"
+              element={<ApplicationDetail name={appRef}
+                onGoMembers={() => go('app-members')} />} />
+            <Route path="/applications/:appRef/members"
+              element={<ApplicationMembers name={appRef} members={members || []}
+                onGoMembers={() => go('miembros')} />} />
+            <Route path="/applications/:appRef/team/members"
+              element={<ApplicationMembers name={appRef} members={members || []}
+                onGoMembers={() => go('miembros')} />} />
+            <Route path="/applications/:appRef/components"
+              element={componentsCard(appManifest,
+                catalog.filter((c) => c.application === appLabel))} />
+            <Route path="/applications/:appRef/components/new"
+              element={<TemplateGallery templates={templates}
+                onPick={setWizardTemplate} onChanged={reloadTemplates} />} />
+            <Route path="/applications/:appRef/components/:componentName"
+              element={<ComponentDetail name={componentName} templates={templates}
+                manifest={manifest} onChanged={reloadCatalog} />} />
+            <Route path="/applications/:appRef/security"
+              element={<SecurityView me={me} app={appLabel}
+                components={appComponentNames} />} />
+            <Route path="/applications/:appRef/releases"
+              element={<ReleasesView releases={appReleases} me={me} app={appLabel}
+                onChanged={reloadReleases}
+                onOpen={(n) => go('release-detail', { releaseNo: n })} />} />
+            <Route path="/components" element={componentsCard(manifest, catalog)} />
+            <Route path="/components/new"
+              element={<TemplateGallery templates={templates}
+                onPick={setWizardTemplate} onChanged={reloadTemplates} />} />
+            <Route path="/components/:componentName"
+              element={<ComponentDetail name={componentName} templates={templates}
+                manifest={manifest} onChanged={reloadCatalog} />} />
+            <Route path="/teams"
+              element={<TeamsView teams={teams} members={members}
+                onChanged={reloadTeams}
+                onOpen={(id) => go('team-detail', { teamId: id })} />} />
+            <Route path="/teams/:teamId" element={<TeamDetail id={teamId} />} />
+            <Route path="/teams/:teamId/detail" element={<TeamDetail id={teamId} />} />
+            <Route path="/teams/:teamId/members"
+              element={<TeamMembers id={teamId} members={members}
+                onGoMembers={() => go('miembros')} />} />
+            <Route path="/members"
+              element={<MembersView members={members} onChanged={reloadMembers} />} />
+            <Route path="/security" element={<SecurityView me={me} />} />
+            <Route path="/deployments" element={
               <div className="card">
-                <p className="card-label">Buscar componente</p>
-                <SearchRow q={q} setQ={setQ} placeholder="Mi componente favorito"
-                  action={
-                    <>
-                      <FiltersMenu templates={templates} filters={filters} setFilters={setFilters} />
-                      <button className="btn btn-primary" style={{ marginLeft: 'auto' }}
-                        onClick={() => { setView('nuevo-componente'); setQ(''); }}>Nuevo componente +</button>
-                    </>
-                  } />
-                <p className="muted" style={{ fontSize: 12, margin: '-8px 0 14px' }}>
-                  Buscar por nombre, nombre corto o plantilla</p>
-                <ComponentsTable manifest={appManifest}
-                  catalog={catalog.filter((c) => c.application === appLabel)}
-                  templates={templates} q={lower} filters={filters} onChanged={reloadCatalog}
-                  onOpen={(n) => { setComponentName(n); setView('component-detail'); setQ(''); }} />
-              </div>
-              <div className="card">
-                <h2>Grafo de dependencias</h2>
-                <DependencyGraph components={appManifest.components} />
-              </div>
-            </>
-          )}
-
-          {view === 'componentes' && (
-            <>
-              <div className="card">
-                <p className="card-label">Buscar componente</p>
-                <SearchRow q={q} setQ={setQ} placeholder="Mi componente favorito"
-                  action={
-                    <>
-                      <FiltersMenu templates={templates} filters={filters} setFilters={setFilters} />
-                      <button className="btn btn-primary" style={{ marginLeft: 'auto' }}
-                        onClick={() => { setView('nuevo-componente'); setQ(''); }}>Nuevo componente +</button>
-                    </>
-                  } />
-                <p className="muted" style={{ fontSize: 12, margin: '-8px 0 14px' }}>
-                  Buscar por nombre, nombre corto o plantilla</p>
-                <ComponentsTable manifest={manifest} catalog={catalog} templates={templates}
-                  q={lower} filters={filters} onChanged={reloadCatalog}
-                  onOpen={(n) => { setComponentName(n); setView('component-detail'); setQ(''); }} />
-              </div>
-              <div className="card">
-                <h2>Grafo de dependencias</h2>
-                <DependencyGraph components={manifest.components} />
-              </div>
-            </>
-          )}
-
-          {view === 'equipo' && (
-            <TeamsView teams={teams} members={members} onChanged={reloadTeams}
-              onOpen={(id) => { setTeamId(id); setView('team-detail'); }} />
-          )}
-
-          {view === 'team-detail' && (
-            <TeamDetail id={teamId} />
-          )}
-
-          {view === 'team-members' && (
-            <TeamMembers id={teamId} members={members}
-              onGoMembers={() => { setTeamId(null); setView('miembros'); }} />
-          )}
-
-          {view === 'miembros' && (
-            <MembersView members={members} onChanged={reloadMembers} />
-          )}
-
-          {view === 'seguridad' && (
-            <SecurityView me={me} />
-          )}
-
-          {view === 'nuevo-componente' && (
-            <TemplateGallery templates={templates} onPick={setWizardTemplate}
-              onChanged={reloadTemplates} />
-          )}
-
-          {view === 'despliegues' && (
-            <div className="card">
-              <h2>Despliegues orquestados</h2>
-              <SearchRow q={q} setQ={setQ} placeholder="Buscar run…" />
-              <OrchRuns runs={filter(runs, lower, ['display_title'])}
-                deployments={deployments} />
-            </div>
-          )}
-
+                <h2>Despliegues orquestados</h2>
+                <SearchRow q={q} setQ={setQ} placeholder="Buscar run…" />
+                <OrchRuns runs={filter(runs, lower, ['display_title'])}
+                  deployments={deployments} />
+              </div>} />
+            <Route path="/releases"
+              element={<ReleasesView releases={releases} me={me}
+                onChanged={reloadReleases}
+                onOpen={(n) => go('release-detail', { releaseNo: n })} />} />
+            <Route path="/releases/:releaseNo"
+              element={<ReleaseDetail number={releaseNo} />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
         </div>
       </div>
       <footer className="footer">
@@ -496,7 +440,7 @@ export default function App() {
                   const n = NAV.find((x) => x.id === id);
                   return (
                     <a key={n.id}
-                       onClick={() => { setView(n.id); setQ(''); setMenu(false); }}>
+                       onClick={() => { go(n.id); setMenu(false); }}>
                       <Ico d={n.icon} />
                       {n.id === 'home' ? 'Página principal Ensemble' : n.label}
                     </a>
