@@ -1,7 +1,7 @@
 {
   "name": "ensemble-web",
   "private": false,
-  "version": "1.7.3",
+  "version": "1.8.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

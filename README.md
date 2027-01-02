@@ -7,7 +7,7 @@ orchestrator. The backend lives in a separate repo:
 GitHub reads use the caller's own token (HttpOnly cookie — nothing secret in
 the browser).
 
-Sidebar: **Aplicación** (platform detail card: manifest
+In-app navigation: **Aplicación** (app-model detail card: manifest
 version, component/env counts, lifecycle, responsables), **Componentes**
 (table + dependency graph), **Equipo** (member registry + roles),
 **Despliegues** (orchestrated runs joined to their RLSE record) and

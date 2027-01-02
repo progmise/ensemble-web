@@ -8,7 +8,7 @@ const NAME_RE = /^[A-Z_][A-Z0-9_]*$/;
 // "Seguridad → Secretos" — platform secret registry. Values are
 // write-only (loaded here, never read back); the allowed environments come
 // from the session (`me.secret_envs`) — developer: cert/pre only.
-export default function SecurityView({ me, app }) {
+export default function SecurityView({ me, app, components }) {
   const envs = me?.secret_envs?.length ? me.secret_envs : ['cert', 'pre'];
   const [env, setEnv] = useState(envs[0]);
   const [q, setQ] = useState('');
@@ -37,9 +37,13 @@ export default function SecurityView({ me, app }) {
   };
 
   const rows = useMemo(() => (secrets || [])
-    .filter((s) => !app || s.name.toUpperCase() === app.toUpperCase())
+    .filter((s) => {
+      if (!app) return true;
+      const n = s.name.toLowerCase().replace(/_/g, '-');
+      return n === app || (components || []).includes(n);
+    })
     .filter((s) => !q || s.name.toLowerCase().includes(q.toLowerCase())),
-    [secrets, q, app]);
+    [secrets, q, app, components]);
 
   return (
     <div className="card">
