@@ -2,11 +2,8 @@ import { useMemo, useState } from 'react';
 import { createMember } from '../../../infrastructure/api/catalogApi.js';
 import { SearchRow } from '../../components/Feedback.jsx';
 import { SortIco } from '../../components/Icons.jsx';
-
-const dateOnly = (iso) => (iso ? new Date(iso).toLocaleDateString() : '—');
-const initials = (name) =>
-  (name || '?').split(/\s+/).filter(Boolean).slice(0, 2)
-    .map((w) => w[0].toUpperCase()).join('');
+import { dateOnly, initials } from '../../format.js';
+import { useSort } from '../../components/table.js';
 
 const COLUMNS = [
   { key: 'full_name', label: 'Nombre completo', value: (m) => m.full_name },
@@ -19,7 +16,7 @@ const COLUMNS = [
 // per application (roles) and per team (ownership).
 export default function MembersView({ members, onChanged }) {
   const [q, setQ] = useState('');
-  const [sort, setSort] = useState({ key: 'full_name', dir: 1 });
+  const { sort, cycle, sortBy } = useSort({ key: 'full_name', dir: 1 });
   const [showForm, setShowForm] = useState(false);
 
   const rows = useMemo(() => {
@@ -28,14 +25,8 @@ export default function MembersView({ members, onChanged }) {
       || m.full_name.toLowerCase().includes(lq)
       || m.email.toLowerCase().includes(lq)
       || m.github_username.includes(lq));
-    const col = COLUMNS.find((c) => c.key === sort.key);
-    if (col?.value)
-      list.sort((a, b) => String(col.value(a)).localeCompare(String(col.value(b))) * sort.dir);
-    return list;
-  }, [members, q, sort]);
-
-  const cycle = (key) => setSort((s) =>
-    s.key !== key ? { key, dir: 1 } : s.dir === 1 ? { key, dir: -1 } : { key: null, dir: 1 });
+    return sortBy(list, COLUMNS);
+  }, [members, q, sortBy]);
 
   return (
     <div className="card">

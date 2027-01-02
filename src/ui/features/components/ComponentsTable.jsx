@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react';
 import { mergeCatalog } from '../../../domain/component.js';
 import { retryProvision } from '../../../infrastructure/api/catalogApi.js';
-import { StatusPill } from '../../components/Feedback.jsx';
+import { StatusPill, Pager } from '../../components/Feedback.jsx';
 import { GhIcon, PrIcon, SortIco } from '../../components/Icons.jsx';
-
-const dateOnly = (iso) => (iso ? new Date(iso).toLocaleDateString() : '—');
+import { dateOnly } from '../../format.js';
+import { usePager, useSort } from '../../components/table.js';
 
 // Sortable columns — keys map to a value extractor (missing values last).
 const COLUMNS = [
@@ -17,13 +16,11 @@ const COLUMNS = [
 ];
 
 export default function ComponentsTable({ manifest, catalog, templates = [], q, filters, onChanged, onOpen }) {
-  const [sort, setSort] = useState({ key: 'name', dir: 1 });
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const { sort, cycle, sortBy } = useSort({ key: 'name', dir: 1 });
   const tplName = (t) => templates.find((x) => x.name === t)?.display_name || t;
   const kindOf = (name) => templates.find((t) => t.name === name)?.kind;
 
-  const rows = mergeCatalog(manifest.components, catalog)
+  const rows = sortBy(mergeCatalog(manifest.components, catalog)
     .map((c) => ({ ...c, _tpl: c.db ? tplName(c.db.template) : '' }))
     .filter((c) => (!q
       || c.name.toLowerCase().includes(q)
@@ -31,29 +28,10 @@ export default function ComponentsTable({ manifest, catalog, templates = [], q, 
       || (c.db?.shortname || '').toLowerCase().includes(q)
       || (c.db?.template || '').toLowerCase().includes(q))
       && (!filters.plantilla || c.db?.template === filters.plantilla)
-      && (!filters.estado || c.db?.status === filters.estado));
-
-  if (sort.key && COLUMNS.find((c) => c.key === sort.key)?.value) {
-    const value = COLUMNS.find((c) => c.key === sort.key).value;
-    rows.sort((a, b) => {
-      const va = value(a), vb = value(b);
-      if (!va) return 1;
-      if (!vb) return -1;
-      return String(va).localeCompare(String(vb)) * sort.dir;
-    });
-  }
-
-  const cycle = (key) => setSort((s) =>
-    s.key !== key ? { key, dir: 1 } : s.dir === 1 ? { key, dir: -1 } : { key: null, dir: 1 });
-
-  // Reset to page 1 whenever the visible set changes (search/filters/size).
-  // oxlint-disable-next-line react-hooks/set-state-in-effect — deliberate reset
-  useEffect(() => setPage(1), [q, filters, pageSize]);
-  const pages = Math.max(1, Math.ceil(rows.length / pageSize));
-  const safePage = Math.min(page, pages);
-  const visible = rows.slice((safePage - 1) * pageSize, safePage * pageSize);
-  const from = rows.length ? (safePage - 1) * pageSize + 1 : 0;
-  const to = (safePage - 1) * pageSize + visible.length;
+      && (!filters.estado || c.db?.status === filters.estado)),
+    COLUMNS);
+  const pager = usePager(rows, [q, filters]);
+  const { visible } = pager;
 
   return (
     <>
@@ -105,21 +83,7 @@ export default function ComponentsTable({ manifest, catalog, templates = [], q, 
         </tbody>
       </table>
       {!rows.length && <p className="muted">Sin componentes para ese filtro.</p>}
-      <div className="tbl-foot">
-        <select className="page-size" value={pageSize}
-          onChange={(e) => setPageSize(Number(e.target.value))}>
-          {[10, 25, 50].map((n) => <option key={n} value={n}>{n}</option>)}
-        </select>
-        <span className="pager">
-          <span className="muted">{from} a {to} de {rows.length} Elementos</span>
-          <button disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>‹ Ant</button>
-          {Array.from({ length: pages }, (_, i) => i + 1).map((p) => (
-            <button key={p} className={p === safePage ? 'active' : ''}
-              onClick={() => setPage(p)}>{p}</button>
-          ))}
-          <button disabled={safePage >= pages} onClick={() => setPage(safePage + 1)}>Sig ›</button>
-        </span>
-      </div>
+      <Pager pager={pager} />
     </>
   );
 }

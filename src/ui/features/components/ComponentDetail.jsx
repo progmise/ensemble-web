@@ -2,10 +2,8 @@ import { useEffect, useState } from 'react';
 import { getComponent, getMembers, retryProvision } from '../../../infrastructure/api/catalogApi.js';
 import { StatusPill } from '../../components/Feedback.jsx';
 import { GhIcon, PrIcon, Ico, ICON } from '../../components/Icons.jsx';
+import { dateOnly, initials } from '../../format.js';
 
-const dateOnly = (iso) => (iso ? new Date(iso).toLocaleDateString() : '—');
-const initials = (s = '') =>
-  (s.split(/[\s-_]+/).map((w) => w[0]).join('') || s || '?').slice(0, 2).toUpperCase();
 const OWNER_ROLES = ['technical-lead', 'product-owner'];
 
 // Component detail — two-pane card: identity on the left,

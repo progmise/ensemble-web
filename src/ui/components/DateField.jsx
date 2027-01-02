@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Ico, ICON } from './Icons.jsx';
-import { useDropUp } from './useDropUp.js';
+import { useDropUp, usePopoverDismiss } from './useDropUp.js';
 
 // Calendar popover — same button+popover pattern as Select. `value` is
 // 'YYYY-MM-DD'; displays dd/mm/aaaa like the reference's pickers.
@@ -30,17 +30,7 @@ export default function DateField({ value, onChange, min,
     setOpen((o) => !o);
   };
 
-  useEffect(() => {
-    if (!open) return;
-    const off = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
-    const esc = (e) => { if (e.key === 'Escape') setOpen(false); };
-    document.addEventListener('mousedown', off);
-    document.addEventListener('keydown', esc);
-    return () => {
-      document.removeEventListener('mousedown', off);
-      document.removeEventListener('keydown', esc);
-    };
-  }, [open]);
+  usePopoverDismiss(ref, open, () => setOpen(false));
 
   const first = view ? new Date(view.y, view.m, 1).getDay() : 0;
   const days = view ? new Date(view.y, view.m + 1, 0).getDate() : 0;

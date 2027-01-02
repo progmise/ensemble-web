@@ -1,4 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+
+// Closes an open popover on outside mousedown or Escape — the dismiss half
+// of the button+popover pattern shared by Select/DateField/TimeField.
+export function usePopoverDismiss(ref, open, close) {
+  const cb = useRef(close);
+  useEffect(() => { cb.current = close; });
+  useEffect(() => {
+    if (!open) return undefined;
+    const off = (e) => { if (!ref.current?.contains(e.target)) cb.current(); };
+    const esc = (e) => { if (e.key === 'Escape') cb.current(); };
+    document.addEventListener('mousedown', off);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('mousedown', off);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [ref, open]);
+}
 
 // True when an open popover anchored under `ref` should flip upwards: the
 // nearest scrollable ancestor (or the viewport) leaves less than `needed`

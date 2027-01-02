@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getTeam } from '../../../infrastructure/api/catalogApi.js';
+import { initials } from '../../format.js';
 
-const initials = (s = '') =>
-  (s.split(/[\s-_]+/).filter(Boolean).map((w) => w[0]).join('') || s || '?')
-    .slice(0, 2).toUpperCase();
 
 const chips = (list) => list.map((tm) => {
   const m = tm.members || {};

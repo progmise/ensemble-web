@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { useDropUp } from './useDropUp.js';
+import { useRef, useState } from 'react';
+import { useDropUp, usePopoverDismiss } from './useDropUp.js';
 import { Ico, ICON } from './Icons.jsx';
 
 // Time combo — same button+popover pattern as Select, listing times in
@@ -19,17 +19,7 @@ export default function TimeField({ value, onChange, minTime = '00:00',
   const ref = useRef(null);
   const up = useDropUp(ref, open);
 
-  useEffect(() => {
-    if (!open) return;
-    const off = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
-    const esc = (e) => { if (e.key === 'Escape') setOpen(false); };
-    document.addEventListener('mousedown', off);
-    document.addEventListener('keydown', esc);
-    return () => {
-      document.removeEventListener('mousedown', off);
-      document.removeEventListener('keydown', esc);
-    };
-  }, [open]);
+  usePopoverDismiss(ref, open, () => setOpen(false));
 
   const toggle = () => {
     if (!open && onDate && minNow) {

@@ -1,10 +1,9 @@
+import { initials } from '../../format.js';
 // Session feature — the screens and widgets around the signed-in user.
 import { useState } from 'react';
 import { CenterCard } from '../../components/Feedback.jsx';
 import { GhIcon } from '../../components/Icons.jsx';
 
-const initials = (s = '') =>
-  (s.split(/[\s-_]+/).map((w) => w[0]).join('') || s || '?').slice(0, 2).toUpperCase();
 
 export function Login() {
   return (

@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getTeam, addTeamMember } from '../../../infrastructure/api/catalogApi.js';
-import { SearchRow } from '../../components/Feedback.jsx';
+import { SearchRow, Pager } from '../../components/Feedback.jsx';
 import { SortIco } from '../../components/Icons.jsx';
+import { initials } from '../../format.js';
+import { usePager, useSort } from '../../components/table.js';
 
-const initials = (s = '') =>
-  (s.split(/[\s-_]+/).filter(Boolean).map((w) => w[0]).join('') || s || '?')
-    .slice(0, 2).toUpperCase();
 
 const COLUMNS = [
   { key: 'name', label: 'Miembro',
@@ -19,9 +18,7 @@ export default function TeamMembers({ id, members = [], onGoMembers }) {
   const [row, setRow] = useState(null);   // null = loading, false = not found
   const [showForm, setShowForm] = useState(false);
   const [q, setQ] = useState('');
-  const [sort, setSort] = useState({ key: 'name', dir: 1 });
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const { sort, cycle, sortBy } = useSort({ key: 'name', dir: 1 });
 
   const reload = useCallback(
     () => getTeam(id).then(setRow).catch(() => setRow(false)), [id]);
@@ -32,22 +29,11 @@ export default function TeamMembers({ id, members = [], onGoMembers }) {
     const list = (row?.team_members || []).filter((tm) => !lq
       || (tm.members?.full_name || '').toLowerCase().includes(lq)
       || tm.github_username.toLowerCase().includes(lq));
-    const col = COLUMNS.find((c) => c.key === sort.key);
-    if (col)
-      list.sort((a, b) => String(col.value(a)).localeCompare(String(col.value(b))) * sort.dir);
-    return list;
-  }, [row, q, sort]);
+    return sortBy(list, COLUMNS);
+  }, [row, q, sortBy]);
 
-  const cycle = (key) => setSort((s) =>
-    s.key !== key ? { key, dir: 1 } : s.dir === 1 ? { key, dir: -1 } : { key: null, dir: 1 });
-
-  // oxlint-disable-next-line react-hooks/set-state-in-effect — deliberate reset
-  useEffect(() => setPage(1), [q, pageSize]);
-  const pages = Math.max(1, Math.ceil(rows.length / pageSize));
-  const safePage = Math.min(page, pages);
-  const visible = rows.slice((safePage - 1) * pageSize, safePage * pageSize);
-  const from = rows.length ? (safePage - 1) * pageSize + 1 : 0;
-  const to = (safePage - 1) * pageSize + visible.length;
+  const pager = usePager(rows, [q]);
+  const { visible } = pager;
 
   if (row === false)
     return <div className="card"><p className="alert-error">Equipo no encontrado.</p></div>;
@@ -95,21 +81,7 @@ export default function TeamMembers({ id, members = [], onGoMembers }) {
       {!rows.length &&
         <p className="muted">{tms.length
           ? 'Sin miembros para esa búsqueda.' : 'El equipo aún no tiene miembros.'}</p>}
-      <div className="tbl-foot">
-        <select className="page-size" value={pageSize}
-          onChange={(e) => setPageSize(Number(e.target.value))}>
-          {[10, 25, 50].map((n) => <option key={n} value={n}>{n}</option>)}
-        </select>
-        <span className="pager">
-          <span className="muted">{from} a {to} de {rows.length} Elementos</span>
-          <button disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>‹ Ant</button>
-          {Array.from({ length: pages }, (_, i) => i + 1).map((p) => (
-            <button key={p} className={p === safePage ? 'active' : ''}
-              onClick={() => setPage(p)}>{p}</button>
-          ))}
-          <button disabled={safePage >= pages} onClick={() => setPage(safePage + 1)}>Sig ›</button>
-        </span>
-      </div>
+      <Pager pager={pager} />
       {showForm && (
         <MemberModal teamId={row.id} candidates={candidates}
           onGoMembers={onGoMembers}

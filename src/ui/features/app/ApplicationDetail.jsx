@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { getApplication } from '../../../infrastructure/api/catalogApi.js';
 import { GhIcon, Ico, ICON } from '../../components/Icons.jsx';
+import { initials } from '../../format.js';
 
-const initials = (s = '') =>
-  (s.split(/[\s-_]+/).map((w) => w[0]).join('') || s || '?').slice(0, 2).toUpperCase();
 
 const appStatus = (components = []) => {
   if (!components.length) return null;

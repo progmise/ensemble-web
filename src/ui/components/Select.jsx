@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { useDropUp } from './useDropUp.js';
+import { useRef, useState } from 'react';
+import { useDropUp, usePopoverDismiss } from './useDropUp.js';
 import { Ico, ICON } from './Icons.jsx';
 
 // Combo: native <select> can't render tags inside options, so
@@ -15,17 +15,7 @@ export default function Select({ value, options = [], onChange,
   const up = useDropUp(ref, open);
   const selected = options.find((o) => o.value === value);
 
-  useEffect(() => {
-    if (!open) return;
-    const off = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
-    const esc = (e) => { if (e.key === 'Escape') setOpen(false); };
-    document.addEventListener('mousedown', off);
-    document.addEventListener('keydown', esc);
-    return () => {
-      document.removeEventListener('mousedown', off);
-      document.removeEventListener('keydown', esc);
-    };
-  }, [open]);
+  usePopoverDismiss(ref, open, () => setOpen(false));
 
   return (
     <div className={`sel${disabled ? ' disabled' : ''}`} ref={ref}>
