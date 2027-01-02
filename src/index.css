@@ -653,6 +653,7 @@ tbody tr:hover { background: #d5dbe6; }
 .secret-value { display: flex; gap: 8px; }
 .secret-value input { flex: 1; }
 .secret-value > button { padding: 0 12px; border-radius: 8px; justify-content: center; }
+.secret-value > button svg { width: 16px; height: 16px; }
 .sec-pair { display: flex; flex-direction: column; gap: 12px; }
 .sec-pair + .sec-pair { margin-top: 6px; padding-top: 14px;
   border-top: 1px solid var(--line); }
