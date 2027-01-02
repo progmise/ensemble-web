@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { publishRelease, deployRelease } from '../../../infrastructure/api/catalogApi.js';
 import { useReleaseDetail } from '../../../application/useReleases.js';
 import { Ico, ICON, GhIcon } from '../../components/Icons.jsx';
-
-const dateOnly = (iso) => (iso ? new Date(`${iso}`.slice(0, 10)).toLocaleDateString() : '—');
+import { dateOnly } from '../../format.js';
 
 // Stepper — Nuevo→Certificación→Pre Producción→Producción→Cerrado,
 // mapped to our lifecycle: created → draft published → non-production

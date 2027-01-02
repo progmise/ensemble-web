@@ -2,10 +2,9 @@ import { useEffect, useState } from 'react';
 import { getRepo } from '../../../infrastructure/api/githubApi.js';
 import { getMembers, getReleases } from '../../../infrastructure/api/catalogApi.js';
 import { GhIcon, PrIcon, Ico, ICON } from '../../components/Icons.jsx';
+import { initials } from '../../format.js';
 
 const OWNER_ROLES = ['technical-lead', 'product-owner'];
-const initials = (s = '') =>
-  (s.split(/[\s-_]+/).map((w) => w[0]).join('') || s || '?').slice(0, 2).toUpperCase();
 
 // Ensemble "Aplicación" — the top-level entity detail. Ours is the deploy
 // manifest: the deployable projection of the platform (version + components

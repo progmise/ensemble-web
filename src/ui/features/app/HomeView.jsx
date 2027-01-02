@@ -1,12 +1,11 @@
 import { Ico, ICON } from '../../components/Icons.jsx';
+import { initials } from '../../format.js';
 
-const initials = (s = '') =>
-  (s.split(/[\s-_]+/).map((w) => w[0]).join('') || s || '?').slice(0, 2).toUpperCase();
 
 // Home — welcome hero + "Mis aplicaciones" alphabetical tile grid.
 // Tiles are the registered applications; clicking one opens its detail.
 export default function HomeView({ me, applications = [], onOpen }) {
-  const fullName = me?.member?.full_name || me?.user?.name || me?.user?.login || '';
+  const fullName = me?.member?.full_name || me?.login || '';
   const apps = [...applications]
     .sort((a, b) => a.name.localeCompare(b.name));
 

@@ -41,3 +41,24 @@ export function StatusPill({ status }) {
   if (!status) return <span className="muted">—</span>;
   return <span className="pill running">{STATUS_LABEL[status] || status}</span>;
 }
+
+export function Pager({ pager }) {
+  const { pages, safePage, pageSize, setPageSize, setPage, from, to, total } = pager;
+  return (
+    <div className="tbl-foot">
+      <select className="page-size" value={pageSize}
+        onChange={(e) => setPageSize(Number(e.target.value))}>
+        {[10, 25, 50].map((n) => <option key={n} value={n}>{n}</option>)}
+      </select>
+      <span className="pager">
+        <span className="muted">{from} a {to} de {total} Elementos</span>
+        <button disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>‹ Ant</button>
+        {Array.from({ length: pages }, (_, i) => i + 1).map((p) => (
+          <button key={p} className={p === safePage ? 'active' : ''}
+            onClick={() => setPage(p)}>{p}</button>
+        ))}
+        <button disabled={safePage >= pages} onClick={() => setPage(safePage + 1)}>Sig ›</button>
+      </span>
+    </div>
+  );
+}
