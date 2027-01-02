@@ -6,20 +6,22 @@ import { Ico, ICON, GhIcon } from '../../components/Icons.jsx';
 const dateOnly = (iso) => (iso ? new Date(`${iso}`.slice(0, 10)).toLocaleDateString() : '—');
 
 // Stepper — Nuevo→Certificación→Pre Producción→Producción→Cerrado,
-// mapped to our lifecycle: created → draft published → non-pro deployed →
-// pro deployed → every environment succeeded.
+// mapped to our lifecycle: created → draft published → non-production
+// envs (skipped — they roll out via CI, not the release) → all
+// production envs deployed → release complete.
 const envDone = (rel, env) =>
   rel.deployments?.some((d) => d.environment === env && d.status === 'success');
 
+const envDeployable = (e) => e.type === 'production';
+
 function stageOf(rel) {
   const envs = rel.environments?.length ? rel.environments : [];
-  const nonPro = envs.filter((e) => e !== 'pro');
-  const proDone = envs.includes('pro') ? envDone(rel, 'pro') : true;
+  const proDone = envs.filter(envDeployable).every((e) => envDone(rel, e.name));
   const done = 1 // Nuevo — the release exists
     + (rel.published ? 1 : 0)
-    + (nonPro.length && nonPro.every((e) => envDone(rel, e)) ? 1 : 0)
-    + (nonPro.every((e) => envDone(rel, e)) && proDone ? 1 : 0)
-    + (envs.length && envs.every((e) => envDone(rel, e)) ? 1 : 0);
+    + 1 // Pre Producción — non-production envs are skipped by the release
+    + (proDone ? 1 : 0)
+    + (proDone ? 1 : 0);
   return done; // === STEPS.length when everything deployed → Cerrado shown as done
 }
 
@@ -45,9 +47,10 @@ const trailsFor = (rel, env, order) => {
   const dep = rel.deployments?.find((d) => d.environment === env.name);
   trails.push({
     number: `TRL${rel.number}${order}2`,
-    description: `Deploy on Environment: ${env.name} with Type: ${env.name === 'pro' ? 'production' : 'preproduction'}`,
+    description: `Deploy on Environment: ${env.name} with Type: ${env.type || '—'}`,
     type: 'other_deployment',
-    status: !dep ? 'PENDING'
+    status: !envDeployable(env) ? 'SKIPPED'
+      : !dep ? 'PENDING'
       : dep.status === 'success' ? 'CLOSED_COMPLETE'
       : RUNNING.has(dep.status) ? 'IN_PROGRESS'
       : 'CLOSED_INCOMPLETE',
@@ -79,8 +82,10 @@ export default function ReleaseDetail({ number }) {
   if (!release) return <div className="card"><p className="muted">Cargando…</p></div>;
 
   const stage = stageOf(release);
-  const envs = (release.environments?.length ? release.environments : ['pre', 'pro'])
-    .map((name, i) => ({ name, order: i + 1 }));
+  const envs = (release.environments?.length
+    ? release.environments
+    : [{ name: 'pre', type: 'preproduction' }, { name: 'pro', type: 'production' }])
+    .map((e, i) => ({ ...e, order: i + 1 }));
 
   return (
     <>
@@ -139,24 +144,28 @@ export default function ReleaseDetail({ number }) {
                       <Ico d={open ? ICON.chevronUp : ICON.chevronDown} />
                     </button></td>
                   <td><strong>{e.name}</strong></td>
-                  <td className="muted">{e.name === 'pro' ? 'production' : 'preproduction'}</td>
+                  <td className="muted">{e.type || '—'}</td>
                   <td className="muted">{e.order}</td>
                   <td className="muted">{dateOnly(release.planned_date)}</td>
                   <td>{deployed ? <span className="pill ok">DEPLOYED</span>
                     : running ? <span className="pill running">{dep.status}</span>
                     : dep ? <span className="pill fail">{dep.status}</span>
-                    : <span className="pill outline">READY</span>}</td>
+                    : envDeployable(e) ? <span className="pill outline">READY</span>
+                    : <span className="pill outline" title="Se despliega por CI, no por release">SKIPPED</span>}</td>
                   <td><span className="tools">
-                    <button className="tool-btn"
-                      title={release.published ? `Desplegar en ${e.name}` : 'Publicá el release primero'}
-                      disabled={!release.published || deployed || running || busy === `dep-${e.name}`}
-                      onClick={() => act(`dep-${e.name}`, () => deployRelease(number, e.name))}>
-                      {running ? '…' : <Ico d={ICON.play} />}
-                    </button>
+                    {envDeployable(e) &&
+                      <button className="tool-btn"
+                        title={release.published ? `Desplegar en ${e.name}` : 'Publicá el release primero'}
+                        disabled={!release.published || deployed || running || busy === `dep-${e.name}`}
+                        onClick={() => act(`dep-${e.name}`, () => deployRelease(number, e.name))}>
+                        {running ? '…' : <Ico d={ICON.play} />}
+                      </button>}
                     {dep?.run_url
                       ? <a href={dep.run_url} target="_blank" rel="noreferrer"
                           title="Run del despliegue en el manifest">{GhIcon}</a>
-                      : <span className="tool-disabled" title="Sin run todavía">{GhIcon}</span>}
+                      : envDeployable(e)
+                        ? <span className="tool-disabled" title="Sin run todavía">{GhIcon}</span>
+                        : null}
                   </span></td>
                 </tr>,
                 open && (

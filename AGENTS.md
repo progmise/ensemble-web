@@ -58,8 +58,10 @@ src/
                              app|lib|cm|secrets (cm = ConfigMap env-var
                              repos, secrets = declared-name secret repos)
       security/SecurityView.jsx  Seguridad — secret name registry per env
-                                (filters: type/env/name; names + metadata
-                                only, never values), "Nuevo Secreto" two-step
+                                (filters: type/env/name; values hidden by
+                                default, revealed via the eye toggle —
+                                GET /api/secrets/:name/:env, same role-gate
+                                as writes), "Nuevo Secreto" two-step
                                 modal; env options gated by /api/me
                                 `secret_envs` (developer: cert/pre; leads +
                                 POs: also pro)
