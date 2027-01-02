@@ -13,6 +13,9 @@ export async function getManifest(application) {
     ? `/api/manifest?application=${encodeURIComponent(application)}` : '/api/manifest';
   const res = await fetch(url);
   const manifest = yaml.load(await res.text());
+  // OAM `version:` is the schema marker — the release version lives in
+  // metadata.version (same precedence as topo-deploy).
+  manifest.version = manifest.metadata?.version || manifest.version;
   // The API resolves the app's app-model repo — it travels with the manifest.
   manifest.repo = res.headers.get('x-manifest-repo') || MANIFEST_REPO;
   return manifest;
