@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { getSecrets, putSecret } from '../../../infrastructure/api/catalogApi.js';
+import { getSecrets, getSecretValue, putSecret }
+  from '../../../infrastructure/api/catalogApi.js';
+import { Ico, ICON } from '../../components/Icons.jsx';
 import Select from '../../components/Select.jsx';
 
 const ENV_LABEL = { cert: 'Certification', pre: 'Preproduction', pro: 'Production' };
 const NAME_RE = /^[A-Z_][A-Z0-9_]*$/;
 
-// "Seguridad → Secretos" — platform secret registry. Values are
-// write-only (loaded here, never read back); the allowed environments come
-// from the session (`me.secret_envs`) — developer: cert/pre only.
+// "Seguridad → Secretos" — platform secret registry. Values are readable
+// back in the rotate modal (eye toggle, same role gate as writes); the
+// allowed environments come from the session (`me.secret_envs`).
 export default function SecurityView({ me, app, components }) {
   const envs = me?.secret_envs?.length ? me.secret_envs : ['cert', 'pre'];
   const [env, setEnv] = useState(envs[0]);
@@ -102,9 +104,11 @@ export default function SecurityView({ me, app, components }) {
 }
 
 // Two-step modal: 1) applicativo (Nombre del Secreto) + environment +
-// clave/valor entries (write-only) — 2) summary with the vault path.
+// clave/valor entries — 2) summary with the vault path.
 // One secret = one applicativo holding N entries; the server merges them
 // into the stored map, so blank edit rows keep their existing values.
+// In rotate mode the stored values load read-only-masked — the eye toggle
+// reveals them.
 function SecretModal({ env, envOptions, edit, app, onClose, onSaved }) {
   const [step, setStep] = useState(1);
   const [name, setName] = useState(edit?.name || (app || '').toUpperCase());
@@ -114,6 +118,19 @@ function SecretModal({ env, envOptions, edit, app, onClose, onSaved }) {
       .concat([{ key: '', value: '', show: false }]));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+
+  // Rotate mode — pull the stored values so the eye toggle can reveal them;
+  // keys absent from the map keep their empty row.
+  useEffect(() => {
+    if (!edit) return undefined;
+    let live = true;
+    getSecretValue(edit.name, environment)
+      .then((r) => live && setEntries((es) => es.map((e) =>
+        e.key && r.secret?.entries?.[e.key] != null
+          ? { ...e, value: r.secret.entries[e.key] } : e)))
+      .catch(() => {});
+    return () => { live = false; };
+  }, [edit, environment]);
 
   const norm = name.trim().toUpperCase();
   const touched = entries.filter((e) => e.key.trim() || e.value);
@@ -186,8 +203,9 @@ function SecretModal({ env, envOptions, edit, app, onClose, onSaved }) {
                       autoComplete="off" placeholder="••••••••"
                       onChange={(ev) => setEntry(i, { value: ev.target.value })} />
                     <button type="button" className="btn btn-outline"
+                      title={e.show ? 'Ocultar valor' : 'Mostrar valor'}
                       onClick={() => setEntry(i, { show: !e.show })}>
-                      {e.show ? '🙈' : '👁'}
+                      <Ico d={e.show ? ICON.eyeOff : ICON.eye} />
                     </button>
                   </span>
                 </label>
@@ -196,9 +214,9 @@ function SecretModal({ env, envOptions, edit, app, onClose, onSaved }) {
             <button type="button" className="btn btn-primary sec-add"
               title="Agregar clave" onClick={addEntry}>+</button>
             <small className="muted">
-              Write-only — {edit
-                ? 'las claves en blanco conservan su valor actual'
-                : 'no se pueden leer después de guardar'}
+              {edit
+                ? 'el ojo revela el valor almacenado; una clave en blanco conserva su valor'
+                : 'los valores quedan visibles después de guardar'}
             </small>
           </div>
         )}
